@@ -109,7 +109,7 @@ function Build-Patched([string]$StockAsar, [string]$StockExe, [string]$OutAsar, 
   } finally { $out.Dispose() }
   $newHdr = Get-ShaBytes $json
 
-  # 4. exe: new asar fingerprint, and uiAccess off (the changed exe can no longer carry a valid signature)
+  # 4. exe: new asar fingerprint, and uiAccess off (uiAccess needs a valid signature, which the changed exe can't have)
   $exe = [IO.File]::ReadAllBytes($StockExe)
   $latin = [Text.Encoding]::GetEncoding(28591)
   $txt = $latin.GetString($exe)
@@ -118,7 +118,21 @@ function Build-Patched([string]$StockAsar, [string]$StockExe, [string]$OutAsar, 
   $find = $Spec.exe.manifest_find; $rep = $Spec.exe.manifest_replace.PadRight($find.Length)
   if ((Get-Count $txt $find) -ne 1) { throw 'Expected exactly one uiAccess setting in OneXConsole.exe.' }
   $i = $txt.IndexOf($find, [StringComparison]::Ordinal); [Array]::Copy([Text.Encoding]::ASCII.GetBytes($rep), 0, $exe, $i, $rep.Length)
-  [IO.File]::WriteAllBytes($OutExe, $exe)
+
+  # 5. exe: remove One-Netbook's signature, which the changes above have broken. OneXConsole's helper
+  #    (CompatLayerCT) will not serve an app whose signature is broken; GraphiteUltra's exe is unsigned the same way.
+  $pe = [BitConverter]::ToInt32($exe, 0x3C)
+  if ([BitConverter]::ToUInt32($exe, $pe) -ne 0x4550 -or [BitConverter]::ToUInt16($exe, $pe + 24) -ne 0x20B) { throw 'OneXConsole.exe is not a 64-bit Windows program as expected.' }
+  $secDir = $pe + 24 + 112 + 4 * 8          # data directory 4: the certificate (signature) table
+  $certOff = [BitConverter]::ToUInt32($exe, $secDir); $certLen = [BitConverter]::ToUInt32($exe, $secDir + 4)
+  $outLen = $exe.Length
+  if ($certLen -gt 0) {
+    if ([long]$certOff + $certLen -ne $exe.Length) { throw 'The signature is not at the end of OneXConsole.exe as expected.' }
+    $outLen = [int]$certOff
+    [Array]::Clear($exe, $secDir, 8)          # no signature table
+    [Array]::Clear($exe, $pe + 24 + 64, 4)    # header checksum: 0 means "not set" (only drivers need one)
+  }
+  $fs = [IO.File]::Create($OutExe); try { $fs.Write($exe, 0, $outLen) } finally { $fs.Close() }
   return $newHdr
 }
 
@@ -137,8 +151,10 @@ function Test-Patched([string]$Asar, [string]$Exe, [string]$Hdr) {
   }
   $hdrOk = (Get-ShaBytes ([Text.Encoding]::UTF8.GetBytes($info.Json))) -eq $Hdr
   $latin = [Text.Encoding]::GetEncoding(28591); $exeOk = $latin.GetString([IO.File]::ReadAllBytes($Exe)).Contains($Hdr)
-  Write-Host "  checked $n files, $bad bad; header $(if($hdrOk){'ok'}else{'WRONG'}); exe fingerprint $(if($exeOk){'ok'}else{'WRONG'})"
-  return ($bad -eq 0 -and $hdrOk -and $exeOk)
+  $sig = (Get-AuthenticodeSignature -LiteralPath $Exe).Status
+  $sigOk = ($sig -eq 'NotSigned')
+  Write-Host "  checked $n files, $bad bad; header $(if($hdrOk){'ok'}else{'WRONG'}); exe fingerprint $(if($exeOk){'ok'}else{'WRONG'}); exe signature removed $(if($sigOk){'ok'}else{"WRONG ($sig)"})"
+  return ($bad -eq 0 -and $hdrOk -and $exeOk -and $sigOk)
 }
 
 # ---------------- find OneXConsole and stock copies of its files ----------------
