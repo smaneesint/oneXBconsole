@@ -97,13 +97,23 @@
         "why": "Load our own quick-settings screen (overlay/qs.html, added to the app as gx/qs.html) instead of the stock one.",
         "anchor": "let e=\"app://./index.html?locale=\"+i;e+=\"#/quicksetting\"",
         "replace": "let e=\"app://./gx/qs.html?locale=\"+i;e+=\"\""
+      },
+      {
+        "id": "overlay: load the redesigned sub-screens",
+        "why": "Load our own sub-screens (Display, RGB, Overlay, Gyroscope, Fan, Sound, Turbo, Fridge, Trainer, Presets, Battery, Settings, HandyKit; overlay/sub.html, added as gx/sub.html) instead of the stock ones. They send the same messages to the app as the stock screens.",
+        "anchor": "let t=\"app://./index.html?locale=\"+i;t+=\"#/qcsecondary\"",
+        "replace": "let t=\"app://./gx/sub.html?locale=\"+i;t+=\"\""
       }
     ]
   },
   "add": {
     "gx/qs.html": "overlay/qs.html",
     "gx/qs.css": "overlay/qs.css",
-    "gx/qs.js": "overlay/qs.js"
+    "gx/qs.js": "overlay/qs.js",
+    "gx/sub.html": "overlay/sub.html",
+    "gx/sub.css": "overlay/sub.css",
+    "gx/sub.js": "overlay/sub.js",
+    "gx/sub-screens.js": "overlay/sub-screens.js"
   },
   "exe": {
     "manifest_find": "uiAccess=\"true\"></requestedExecutionLevel>",

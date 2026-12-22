@@ -19,6 +19,18 @@ This is not affiliated with or endorsed by One-Netbook (OneXPlayer) or Microsoft
 
 **Controller:** D-pad or left stick to move (hold to repeat), A to select, B to close. On a slider, left and right change the value. LB / RB change the power limit from anywhere. Y opens extra options: sound settings on volume, fan presets on the fan modes, "follow frame rate" on the power limit.
 
+### The screens behind the tiles
+
+<p>
+  <img src="docs/sub-display.png" width="250" alt="Display screen: resolution list, HDR switch, vibrance, brightness and contrast sliders, paper eye protection">
+  &nbsp;
+  <img src="docs/sub-gyroscope.png" width="200" alt="Gyroscope screen: on/off switches, Acts as Mouse / Xbox / DS4, motion, active-when buttons and sensitivity">
+  &nbsp;
+  <img src="docs/sub-handykit.png" width="200" alt="HandyKit screen: a grid of tiles such as Show desktop, Close window, Controller power, Joy-Con, Download mode and Screen recording">
+</p>
+
+The screens that open from the tiles are redesigned too, in the same style: Display, RGB lighting (including per-zone and ROG Aura lighting), Performance overlay, Gyroscope, Fan presets, Sound, Turbo and CPU, Fridge, Game trainer, Presets, Battery care, Settings and HandyKit, plus the "this needs another app" prompts for RTSS, HWiNFO, HidHide, ViGEmBus and FxSound. They work fully with the controller (LB / RB switch tabs where a screen has them) and send OneXConsole exactly the same messages as the stock screens.
+
 ## Fixes included
 
 - The controller works again right after waking from sleep or hibernation, including when the screen turned off again on the lock screen.
@@ -57,7 +69,7 @@ Only our own work: patch definitions, our own overlay code and icons, and the sc
 
 | Folder | Contents |
 |---|---|
-| `overlay/` | The new quick-settings screen (HTML, CSS, JavaScript) |
+| `overlay/` | The new quick-settings screen (`qs.*`) and the screens behind its tiles (`sub*`) |
 | `patch/patches.json` | Every change made to OneXConsole's code, with the reason for each |
 | `installer/` | Install and restore scripts (PowerShell only, nothing else to install) |
 | `scripts/`, `patch/onex_fixes.py` | Tools for building and checking patches |
