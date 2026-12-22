@@ -249,4 +249,4 @@ Remove-Item -Recurse -Force $work
 
 Write-Host 'Installed. Starting OneXConsole...'
 Start-OneXConsole $InstallDir
-Write-Host 'To undo: run installer\Restore.ps1 (puts the stock OneXConsole files back).'
+Write-Host 'To undo: double-click Restore.bat (puts the stock OneXConsole files back).'

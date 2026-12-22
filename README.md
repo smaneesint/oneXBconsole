@@ -50,19 +50,26 @@ The controller keyboard is redesigned in the same style, with the same full PC l
 
 1. Make sure OneXConsole **0.10.4-fix3** is installed (the stock version, or with GraphiteUltra: the patcher finds the original files in GraphiteUltra's backup).
 2. Download this repo (green **Code** button → **Download ZIP**) and unzip it.
-3. Open **PowerShell as Administrator** in the unzipped folder and run:
+3. Double-click **`Install.bat`** in the unzipped folder and choose **Yes** when Windows asks for administrator rights.
+   If Windows shows "Windows protected your PC" or a security warning (it does for files from the internet), choose **More info → Run anyway** or **Run**.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\installer\Install.ps1
-   ```
+The installer checks your OneXConsole version, backs up the current files to `resources\onex-fixes-backup`, builds the patched app, checks every file in it, installs it and starts OneXConsole. The window stays open at the end so you can read the result; press any key to close it.
 
-The installer checks your OneXConsole version, backs up the current files to `resources\onex-fixes-backup`, builds the patched app, checks every file in it, installs it and starts OneXConsole.
+To go back to stock OneXConsole, double-click **`Restore.bat`**.
 
-To go back to stock OneXConsole:
+<details><summary>Running it from PowerShell instead</summary>
+
+From an Administrator PowerShell in the unzipped folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\Install.ps1
+```
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\installer\Restore.ps1
 ```
+
+</details>
 
 ## Before you install
 
