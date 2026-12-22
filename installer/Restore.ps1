@@ -5,6 +5,19 @@
     powershell -ExecutionPolicy Bypass -File .\installer\Restore.ps1
 #>
 param([string]$InstallDir = "")
+
+# Start OneXConsole the way the Start menu does: handed to Explorer, so it runs as the signed-in user.
+# Started straight from an Administrator PowerShell, its helper (CompatLayerCT) quits at once and the app shows "Start failured".
+function Start-OneXConsole([string]$Dir) {
+  $lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneXConsole.lnk'
+  if (-not (Test-Path -LiteralPath $lnk)) {
+    $lnk = Join-Path $env:TEMP 'OneXConsole-start.lnk'
+    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $s.TargetPath = Join-Path $Dir 'OneXConsole.exe'; $s.WorkingDirectory = $Dir; $s.Save()
+  }
+  Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $lnk + '"')
+  Write-Host 'Windows may ask you to allow OneXConsole to make changes: choose Yes.'
+}
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $PSScriptRoot
 $Spec = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo 'patch\patches.json') | ConvertFrom-Json
@@ -35,4 +48,4 @@ Start-Sleep -Seconds 1
 Copy-Item -LiteralPath $a -Destination (Join-Path $InstallDir 'resources\app.asar') -Force
 Copy-Item -LiteralPath $e -Destination (Join-Path $InstallDir 'OneXConsole.exe') -Force
 Write-Host 'Stock OneXConsole restored. Starting it...'
-Start-Process -FilePath (Join-Path $InstallDir 'OneXConsole.exe') -WorkingDirectory $InstallDir
+Start-OneXConsole $InstallDir

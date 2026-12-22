@@ -1,4 +1,4 @@
-﻿<#
+<#
   OneXConsole patcher by The Geek Supply: installer.
 
   Patches the OneXConsole that is installed on this device (no OneXConsole files are shipped with this repo):
@@ -13,6 +13,19 @@
     -BuildOnly -OutDir <folder>                   build the patched files into a folder without installing anything
 #>
 param([string]$InstallDir = "", [switch]$BuildOnly, [string]$OutDir = "")
+
+# Start OneXConsole the way the Start menu does: handed to Explorer, so it runs as the signed-in user.
+# Started straight from an Administrator PowerShell, its helper (CompatLayerCT) quits at once and the app shows "Start failured".
+function Start-OneXConsole([string]$Dir) {
+  $lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneXConsole.lnk'
+  if (-not (Test-Path -LiteralPath $lnk)) {
+    $lnk = Join-Path $env:TEMP 'OneXConsole-start.lnk'
+    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $s.TargetPath = Join-Path $Dir 'OneXConsole.exe'; $s.WorkingDirectory = $Dir; $s.Save()
+  }
+  Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $lnk + '"')
+  Write-Host 'Windows may ask you to allow OneXConsole to make changes: choose Yes.'
+}
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web.Extensions
 
@@ -235,6 +248,5 @@ try {
 Remove-Item -Recurse -Force $work
 
 Write-Host 'Installed. Starting OneXConsole...'
-# OneXConsole finds its backend through its working folder, so start it from the install folder.
-Start-Process -FilePath $exePath -WorkingDirectory $InstallDir
+Start-OneXConsole $InstallDir
 Write-Host 'To undo: run installer\Restore.ps1 (puts the stock OneXConsole files back).'
