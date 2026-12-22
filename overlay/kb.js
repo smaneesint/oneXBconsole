@@ -289,10 +289,19 @@
 
   drawKeys();
   window.__gxKb = { onHandled, show, hide, state: st, get view() { return view; }, get nav() { return nav; } };
+  // Debug log, written by the main process to gx-debug-<date>.log (patch "keyboard: send keys in order ...").
+  let logged = 0;
+  const dbg = (m) => { try { if (ipc) ipc.send('gxKbLog', m); } catch (e) { /* none */ } };
+  const where = () => { const k = ROWS[nav.r] && ROWS[nav.r][nav.c]; return 'active=' + active + ' view=' + view + ' focus=' + (view === 'keys' ? (k ? k.code : '?') : nav.i) + ' outline=' + !!(focusEl && focusEl.isConnected && focusEl.classList.contains('focus')); };
+  window.addEventListener('error', (e) => dbg('error ' + e.message + ' @' + e.lineno));
+  dbg('loaded ' + location.href.slice(0, 60));
   if (ipc) {
-    ipc.on('show', () => show());
-    ipc.on('hide', () => hide());
-    ipc.on('HANDLED', (e, ev) => onHandled(ev));
+    ipc.on('show', () => { logged = 0; try { show(); } catch (err) { dbg('show error ' + err); } dbg('show -> ' + where() + ' size=' + innerWidth + 'x' + innerHeight); });
+    ipc.on('hide', () => { dbg('hide'); hide(); });
+    ipc.on('HANDLED', (e, ev) => {
+      try { onHandled(ev); } catch (err) { dbg('HANDLED error ' + err); }
+      if (++logged <= 30) dbg('HANDLED ' + (ev && ev.type) + ' -> ' + where());
+    });
     ipc.on('globalOperateMute', (e, m) => { muted = !!m; });
   }
 })();
