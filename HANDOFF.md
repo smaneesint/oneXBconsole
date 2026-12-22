@@ -89,6 +89,14 @@ Install path: `C:\Program Files\OneXConsole` (registry auto-detect failed on the
 
 **Logging** (lines start with `gx:` in `C:\Windows\OEM\gz_log\<date>.log`): helper events `KeyboardButtonStatus` / `ToggleKeyboard` / `SetMouseSimulateEnabled`, every `setMouseSimulateEnabled` call, keyboard show / shown / hide with the flag values, and the first 8 controller events per opening marked "sent" or "dropped". If it still fails and the log shows **no** "kb HANDLED" lines while pressing buttons, the mode lives in the helper or firmware (question 1 "false") and the controller never reaches the app; the fix would then need another call to the helper.
 
+### Device test result (2026-12-22 18:05): the mode is in the controller, not the app
+
+Debug log: `%APPDATA%\gamerzone\gx-debug-<date>.log` (written by `__gxLog`; OneXConsole's own logger never wrote our `gx:` lines to `gz_log`).
+- Holding the keyboard button sends the app **nothing**: no `KeyboardButtonStatus`, no `SetMouseSimulateEnabled`, and `simulateEnabled` stays false throughout. The keyboard-and-mouse mode lives in the controller firmware (or the helper), so the app-side mouse-mode patches never come into play. They are harmless and still fix the quick-settings case.
+- In that mode the helper still reports the **D-pad** (2400-2407), the keyboard page receives it and moves its focus. **A, B, X and Y never arrive** (no 2300/2301 from the helper), presumably sent as mouse/keyboard input instead. Switching the mode off while the keyboard is open makes everything work.
+- The stock keyboard has the same limitation (it was the original complaint).
+- Possible routes: (a) ask the helper to change the report mode while the keyboard is open (`/programhandle/ph/changeReportMode` with `defaultOpen` / `immediately`, already called with no arguments on show when `supportFunc.enableProgramHandle`; meaning of the arguments unknown, so it needs careful testing); (b) make the keyboard usable with what the mode does send, e.g. move the mouse pointer onto the focused key so the button that clicks in that mode presses it.
+
 ## Charger badge (2026-12-22, not yet tested on the device)
 
 `qcIcon` is not a fast-charger flag. It is the power-source icon from `adjustMaxTdpMap[powerSupplyMode].qcIcon`, sent to quick settings through `setCurrentSetting` whenever the source changes, and only on devices with an `adjustMaxTdpType` (the power-supply-mode models). Values: `icon_power_battery` (on battery), `icon_power_battery_low` (500), `icon_power_battery_overheat` (501), `icon_power_typec65` (modes 8, 9), `icon_power_typec100` (2, 3), `icon_power_typec140` and `icon_power_dcin` (4, 5, by model). `o.default.qcIcon` is never assigned, so the first `showInit` has none.
