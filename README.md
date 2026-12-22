@@ -31,6 +31,10 @@ This is not affiliated with or endorsed by One-Netbook (OneXPlayer) or Microsoft
 
 The screens that open from the tiles are redesigned too, in the same style: Display, RGB lighting (including per-zone and ROG Aura lighting), Performance overlay, Gyroscope, Fan presets, Sound, Turbo and CPU, Fridge, Game trainer, Presets, Battery care, Settings and HandyKit, plus the "this needs another app" prompts for RTSS, HWiNFO, HidHide, ViGEmBus and FxSound. They work fully with the controller (LB / RB switch tabs where a screen has them) and send OneXConsole exactly the same messages as the stock screens.
 
+### On-screen keyboard
+
+The controller keyboard is redesigned in the same style, with the same full PC layout and buttons: A press, B close, X Backspace, Y Space, RT Enter, hold LT for Shift, click a stick for Caps. Ctrl, Win and Alt stay on until tapped again, and Shift tapped on screen applies to the next letter. LB opens a clipboard history: A pastes the item into the app in front, Y pins it, X deletes it. It keeps the last 30 pieces of text you copied (plus pinned ones) in `gx-clipboard.json` in OneXConsole's app data folder and leaves out copies that password managers mark as private.
+
 ## Fixes included
 
 - The controller works again right after waking from sleep or hibernation, including when the screen turned off again on the lock screen.
@@ -38,6 +42,8 @@ The screens that open from the tiles are redesigned too, in the same style: Disp
 - Power-limit presets are re-applied when you plug in or unplug the charger, even if a wake event was missed.
 - Choosing fan Auto actually switches the fan curve off.
 - OneXConsole comes to the front properly in full-screen mode.
+- The controller keeps working on the on-screen keyboard in mouse mode. Before, opening the keyboard from quick settings switched mouse mode back on a moment later, so only the mouse worked on it. Mouse mode now waits until the keyboard closes.
+- Keys from the on-screen keyboard always arrive in the order they were pressed.
 
 ## Install
 
@@ -69,7 +75,7 @@ Only our own work: patch definitions, our own overlay code and icons, and the sc
 
 | Folder | Contents |
 |---|---|
-| `overlay/` | The new quick-settings screen (`qs.*`) and the screens behind its tiles (`sub*`) |
+| `overlay/` | The new quick-settings screen (`qs.*`) the screens behind its tiles (`sub*`) and the on-screen keyboard (`kb.*`) |
 | `patch/patches.json` | Every change made to OneXConsole's code, with the reason for each |
 | `installer/` | Install and restore scripts (PowerShell only, nothing else to install) |
 | `scripts/`, `patch/onex_fixes.py` | Tools for building and checking patches |

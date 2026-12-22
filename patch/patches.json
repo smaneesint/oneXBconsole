@@ -103,6 +103,42 @@
         "why": "Load our own sub-screens (Display, RGB, Overlay, Gyroscope, Fan, Sound, Turbo, Fridge, Trainer, Presets, Battery, Settings, HandyKit; overlay/sub.html, added as gx/sub.html) instead of the stock ones. They send the same messages to the app as the stock screens.",
         "anchor": "let t=\"app://./index.html?locale=\"+i;t+=\"#/qcsecondary\"",
         "replace": "let t=\"app://./gx/sub.html?locale=\"+i;t+=\"\""
+      },
+      {
+        "id": "keyboard: load the redesigned keyboard",
+        "why": "Load our own on-screen keyboard (overlay/kb.html, added to the app as gx/kb.html) instead of the stock one. It sends keys the same way.",
+        "anchor": "let t=\"app://./index.html?locale=\"+i;t+=\"#/keyboard\"",
+        "replace": "let t=\"app://./gx/kb.html?locale=\"+i;t+=\"\""
+      },
+      {
+        "id": "keyboard: send keys in order, clipboard history",
+        "why": "Keys were sent as separate requests that could arrive out of order; now each waits for the one before. Also adds the clipboard history the keyboard shows (gxClip / gxClipClear): text only, 30 recent items plus pinned ones, kept in gx-clipboard.json in the app data folder; copies marked private by password managers are skipped. Defines __gxKbOpen for the mouse-mode fixes.",
+        "anchor": "n.ipcMain.on(\"keyboardSendKey\",async(e,t,a)=>{0==a?O.sendKeys(0,[t]):1==a?O.sendKeys(1,[t]):2==a&&O.sendKeys(2,[t])})",
+        "replace": "globalThis.__gxKbOpen=()=>{try{const w=o.default.KeyBoardWindow&&o.default.KeyBoardWindow.win();return!!(w&&!w.isDestroyed()&&w.isVisible())}catch(x){return!1}},n.ipcMain.on(\"keyboardSendKey\",(e,t,a)=>{globalThis.__gxKQ=(globalThis.__gxKQ||Promise.resolve()).then(()=>0==a?O.sendKeys(0,[t]):1==a?O.sendKeys(1,[t]):2==a?O.sendKeys(2,[t]):null).catch(x=>console.log(\"gx: key\",x))}),(function(){try{if(globalThis.__gxClipOn)return;globalThis.__gxClipOn=!0;const E=n,fs=require(\"fs\"),path=require(\"path\"),file=path.join(E.app.getPath(\"userData\"),\"gx-clipboard.json\");let items=[];try{items=JSON.parse(fs.readFileSync(file,\"utf8\"));Array.isArray(items)||(items=[])}catch(x){items=[]}let last=null,muteUntil=0,seq=Date.now(),saveT=null;const save=()=>{clearTimeout(saveT),saveT=setTimeout(()=>{try{fs.writeFileSync(file,JSON.stringify(items))}catch(x){}},400)},priv=()=>{for(const f of[\"ExcludeClipboardContentFromMonitorProcessing\",\"Clipboard Viewer Ignore\"])try{if(E.clipboard.readBuffer(f).length>0)return!0}catch(x){}try{const b=E.clipboard.readBuffer(\"CanIncludeInClipboardHistory\");if(b.length>=4&&0===b.readUInt32LE(0))return!0}catch(x){}return!1};try{last=E.clipboard.readText()}catch(x){}setInterval(()=>{try{const t=E.clipboard.readText();if(t===last)return;if(last=t,Date.now()<muteUntil||!t||!t.trim()||priv())return;const s=t.length>2e4?t.slice(0,2e4):t,i=items.findIndex(x=>x.text===s),it=i>=0?items.splice(i,1)[0]:{id:++seq,type:\"text\",text:s,pinned:!1};it.t=Date.now(),items.unshift(it);let c=0;items=items.filter(x=>x.pinned||++c<=30),save()}catch(x){}},700),E.ipcMain.handle(\"gxClip\",(e,op,arg)=>{if(\"list\"===op)return items.slice().sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.t-a.t).map(x=>({id:x.id,type:\"text\",text:x.text,pinned:!!x.pinned,t:x.t}));if(\"mute\"===op)return muteUntil=Date.now()+(arg||1500),!0;const i=items.findIndex(x=>x.id===arg);if(i<0)return!1;const it=items[i];return\"paste\"===op?(muteUntil=Date.now()+1200,E.clipboard.writeText(it.text),last=it.text,!0):\"pin\"===op?(it.pinned=!it.pinned,save(),it.pinned):\"delete\"===op&&(items.splice(i,1),save(),!0)}),E.ipcMain.handle(\"gxClipClear\",()=>(items=items.filter(x=>x.pinned),save(),!0))}catch(x){console.log(\"gx: clipboard\",x)}})()"
+      },
+      {
+        "id": "keyboard: mouse mode waits while the keyboard is open",
+        "why": "Turning mouse mode on while the keyboard was open made the keyboard ignore the controller. Now the change is remembered and applied when the keyboard closes.",
+        "anchor": "async setMouseSimulateEnabled(e){o.default.simulateEnabled=e,",
+        "replace": "async setMouseSimulateEnabled(e){if(globalThis.__gxKbOpen&&globalThis.__gxKbOpen()){o.default.lastSimulateEnabled=!!e,o.default.simulateEnabled=!1,await Oe.syncSimulateEnabled();try{o.default.QuickSettingWindow&&o.default.QuickSettingWindow.playMusic({type:e?\"mouse_simulate_start\":\"mouse_simulate_stop\"})}catch(x){}return}o.default.simulateEnabled=e,"
+      },
+      {
+        "id": "keyboard: quick settings closing does not turn mouse mode back on",
+        "why": "Bug: in mouse mode, opening the keyboard from quick settings paused mouse mode, but 0.3 s later quick settings' own closing step switched it back on, so the controller stopped working on the keyboard. That step now waits while the keyboard is open; mouse mode comes back when the keyboard closes.",
+        "anchor": "e||o.default.GameMgrAppWindow&&o.default.GameMgrAppWindow.win().isVisible()||null!=o.default.lastSimulateEnabled&&setTimeout(async function(){o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled()},300)",
+        "replace": "e||o.default.GameMgrAppWindow&&o.default.GameMgrAppWindow.win().isVisible()||null!=o.default.lastSimulateEnabled&&setTimeout(async function(){if(globalThis.__gxKbOpen&&globalThis.__gxKbOpen())return;o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled()},300)"
+      },
+      {
+        "id": "keyboard: full-screen app closing does not turn mouse mode back on",
+        "why": "Same as above for the full-screen app window.",
+        "anchor": "hide(e,t){if(ty&&ty.isVisible()){e||null!=o.default.lastSimulateEnabled&&setTimeout(async function(){o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled()},300)",
+        "replace": "hide(e,t){if(ty&&ty.isVisible()){e||null!=o.default.lastSimulateEnabled&&setTimeout(async function(){if(globalThis.__gxKbOpen&&globalThis.__gxKbOpen())return;o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled()},300)"
+      },
+      {
+        "id": "keyboard: reopening quickly keeps mouse mode paused",
+        "why": "The keyboard restores mouse mode 0.3 s after it closes; if it was opened again in that time, mouse mode came back on top of it.",
+        "anchor": "null!=o.default.lastSimulateEnabled&&setTimeout(async function(){o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled();try{",
+        "replace": "null!=o.default.lastSimulateEnabled&&setTimeout(async function(){if(globalThis.__gxKbOpen&&globalThis.__gxKbOpen())return;o.default.simulateEnabled=o.default.lastSimulateEnabled,await Oe.syncSimulateEnabled();try{"
       }
     ]
   },
@@ -113,7 +149,10 @@
     "gx/sub.html": "overlay/sub.html",
     "gx/sub.css": "overlay/sub.css",
     "gx/sub.js": "overlay/sub.js",
-    "gx/sub-screens.js": "overlay/sub-screens.js"
+    "gx/sub-screens.js": "overlay/sub-screens.js",
+    "gx/kb.html": "overlay/kb.html",
+    "gx/kb.css": "overlay/kb.css",
+    "gx/kb.js": "overlay/kb.js"
   },
   "exe": {
     "manifest_find": "uiAccess=\"true\"></requestedExecutionLevel>",
