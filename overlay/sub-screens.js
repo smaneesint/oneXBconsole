@@ -52,11 +52,11 @@
         UI.tile('c6', 'Controller keyboard', null, 'kb', () => send('handyKit_showHandleKeyboard')),
         UI.tile('c7', 'Windows keyboard', null, 'kb', () => send('handyKit_showWindowsKeyboard')),
         st.sf.gpuHotSwap ? UI.tile('c15', 'Safely remove OCuLink', null, 'eject', openOculink, { chev: true }) : null,
-        UI.tile('c9', 'Joy-Con', onOff(st.joycon), 'pad', async () => {
+        UI.tile('c9', 'Joy-Con', onOff(st.joycon), 'joycon', async () => {
           if (!await invoke('checkViGEmBusExistState')) return;
           st.joycon = !st.joycon; send(st.joycon ? 'handyKit_joycon_start' : 'handyKit_joycon_stop'); refresh();
         }, { on: st.joycon }),
-        UI.tile('c10', 'Joy-Con settings', null, 'gear', async () => {
+        UI.tile('c10', 'Joy-Con settings', null, 'joyset', async () => {
           if (!await invoke('checkViGEmBusExistState')) return;
           openJoycon(await invoke('handyKit_joycon_list'));
         }, { chev: true }),
