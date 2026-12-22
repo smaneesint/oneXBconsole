@@ -224,6 +224,18 @@
 
   // ---------------------------------------------------------------- controller
   let active = false, aKey = null, moveTimer = null;
+  // Keyboard-and-mouse mode (switched in the controller by holding the keyboard button): the app still gets the
+  // D-pad but not A, which clicks the mouse instead. So the mouse pointer follows the focused key after each D-pad
+  // move, and A's click presses it. As soon as a real A press arrives (normal mode) it stops following.
+  // The main process moves the pointer ("gxKbPointer") and puts it back when the keyboard closes.
+  let follow = true, pointerMoved = false;
+  function pointTo(el) {
+    if (!follow || !el || !ipc) return;
+    const r = el.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    if (!w || !h) return;
+    send('gxKbPointer', Math.min(1, Math.max(0, (r.left + r.width / 2) / w)), Math.min(1, Math.max(0, (r.top + r.height / 2) / h)));
+    pointerMoved = true;
+  }
   function center(el) { const b = el.getBoundingClientRect(); return [b.left, b.right, (b.left + b.right) / 2]; }
   function moveKeys(dir) {
     const cur = ROWS[nav.r][nav.c];
@@ -237,14 +249,14 @@
       ROWS[nav.r].forEach((k, i) => { const [l, r, m] = center(k.el); const d = (x >= l - 3 && x <= r + 3) ? -1 : Math.abs(m - x); if (d < bd) { bd = d; best = i; } });
       nav.c = best;
     }
-    focusKeys(); play('move');
+    focusKeys(); play('move'); pointTo(focusEl);
   }
   function moveClip(dir) {
     if (dir !== 'up' && dir !== 'down') return;
     const n = clipEls.length; if (!n) return;
     const j = nav.i + (dir === 'down' ? 1 : -1);
     if (j < 0 || j >= n) { play('wall'); if (focusEl) { focusEl.classList.remove('bump'); void focusEl.offsetWidth; focusEl.classList.add('bump'); } return; }
-    nav.i = j; setFocusEl(clipEls[j]); play('move');
+    nav.i = j; setFocusEl(clipEls[j]); play('move'); pointTo(focusEl);
   }
   const moveDir = (d) => (view === 'keys' ? moveKeys(d) : moveClip(d));
   function startMove(d) {
@@ -260,6 +272,7 @@
   function onHandled(ev) {
     if (!ev || !active) return;
     const t = ev.type;
+    if (t === 2300) follow = false;
     if (DIR_PRESS[t]) return startMove(DIR_PRESS[t]);
     if (DIR_RELEASE.has(t)) return stopMove();
     switch (t) {
@@ -284,8 +297,8 @@
     }
   }
 
-  function show() { active = true; fit(); document.body.classList.remove('out'); if (view !== 'keys') setView('keys'); else { paint(); focusKeys(); } }
-  function hide() { active = false; stopMove(); aKey = null; releaseAll(); clearInterval(clipTimer); clipTimer = null; view = 'keys'; document.body.classList.add('out'); setTimeout(() => { if (!active) drawKeys(); }, 300); }
+  function show() { active = true; follow = true; pointerMoved = false; send('gxKbPointer', 'warm'); fit(); document.body.classList.remove('out'); if (view !== 'keys') setView('keys'); else { paint(); focusKeys(); } }
+  function hide() { send('gxKbPointer', null, null); pointerMoved = false; active = false; stopMove(); aKey = null; releaseAll(); clearInterval(clipTimer); clipTimer = null; view = 'keys'; document.body.classList.add('out'); setTimeout(() => { if (!active) drawKeys(); }, 300); }
 
   drawKeys();
   window.__gxKb = { onHandled, show, hide, state: st, get view() { return view; }, get nav() { return nav; } };
