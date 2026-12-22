@@ -42,7 +42,8 @@ The controller keyboard is redesigned in the same style, with the same full PC l
 - Power-limit presets are re-applied when you plug in or unplug the charger, even if a wake event was missed.
 - Choosing fan Auto actually switches the fan curve off.
 - OneXConsole comes to the front properly in full-screen mode.
-- The controller keeps working on the on-screen keyboard in mouse mode, including when you hold the keyboard button to switch modes. Mouse mode is paused while the keyboard is open (even if it is switched on while the keyboard is still opening) and comes back when it closes.
+- The controller keeps working on the on-screen keyboard in OneXConsole's mouse mode: it is paused while the keyboard is open and comes back when it closes.
+- Known limitation: in the controller's own keyboard-and-mouse mode (hold the keyboard button), A, B, X and Y never reach the app, so the on-screen keyboard can't be used with the controller. Switch that mode off while typing.
 - The badge beside "Power limit" says why the limit changed: which charger is plugged in (65 W, 100 W, 140 W or DC, shown only while plugged in), or "Low battery" / "Battery hot" when the battery is holding it down.
 - Keys from the on-screen keyboard always arrive in the order they were pressed.
 

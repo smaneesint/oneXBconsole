@@ -75,7 +75,7 @@ Install path: `C:\Program Files\OneXConsole` (registry auto-detect failed on the
 - Possible refinements: tune retry delays. If a game preset is active, the wake-time vibration re-send uses the global level, not the preset's. Restoring uiAccess=true would need trusted signing, which isn't recommended. Consider whether the Shift-tap is needed at all.
 - Safety notes given to Gibson: GraphiteUltra showed no malicious behaviour in what was checked (not a full audit), but it runs as admin, strips the signature, adds a root certificate, and installs a global keyboard hook. Remove the "GraphitePlus" certificate if the mod is ever uninstalled.
 
-## Keyboard ignores the controller in keyboard-and-mouse mode (fix 2, 2026-12-22, not yet tested on the device)
+## Keyboard ignores the controller in keyboard-and-mouse mode (PARKED 2026-12-22: accepted as a limitation)
 
 **Still happened after 34854cd** when entering the mode by holding the hardware keyboard button. Answers from the stock `background.js`:
 
@@ -96,6 +96,10 @@ Debug log: `%APPDATA%\gamerzone\gx-debug-<date>.log` (written by `__gxLog`; OneX
 - In that mode the helper still reports the **D-pad** (2400-2407), the keyboard page receives it and moves its focus. **A, B, X and Y never arrive** (no 2300/2301 from the helper), presumably sent as mouse/keyboard input instead. Switching the mode off while the keyboard is open makes everything work.
 - The stock keyboard has the same limitation (it was the original complaint).
 - Possible routes: (a) ask the helper to change the report mode while the keyboard is open (`/programhandle/ph/changeReportMode` with `defaultOpen` / `immediately`, already called with no arguments on show when `supportFunc.enableProgramHandle`; meaning of the arguments unknown, so it needs careful testing); (b) make the keyboard usable with what the mode does send, e.g. move the mouse pointer onto the focused key so the button that clicks in that mode presses it.
+
+### Pointer-follows-focus attempt (0d7d434, reverted in the next commit)
+
+Moved the mouse pointer onto the focused key after each D-pad move (a hidden PowerShell helper calling `SetCursorPos`, started on show and stopped on hide), so A's click in that mode would press the key. It did not work on the device, so it was reverted and the feature is parked. The debug log (`gx-debug-<date>.log`) is still in place for when this is picked up again. Untried: route (a), `changeReportMode` while the keyboard is open.
 
 ## Charger badge (2026-12-22, not yet tested on the device)
 
