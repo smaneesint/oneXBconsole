@@ -1,0 +1,34 @@
+<#
+  OneXConsole patcher by The Geek Supply: restore.
+  Puts the stock OneXConsole files back (saved by Install.ps1 in resources\onex-fixes-backup\stock).
+  Run from an Administrator PowerShell:
+    powershell -ExecutionPolicy Bypass -File .\installer\Restore.ps1
+#>
+param([string]$InstallDir = "")
+$ErrorActionPreference = 'Stop'
+$Repo = Split-Path -Parent $PSScriptRoot
+$Spec = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo 'patch\patches.json') | ConvertFrom-Json
+function Get-Sha([string]$Path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLower() }
+
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  throw 'Please run this from an Administrator PowerShell.'
+}
+if (-not $InstallDir) {
+  foreach ($c in @("$env:ProgramFiles\OneXConsole", "${env:ProgramFiles(x86)}\OneXConsole", "$env:LOCALAPPDATA\Programs\OneXConsole")) {
+    if ($c -and (Test-Path (Join-Path $c 'OneXConsole.exe'))) { $InstallDir = $c; break }
+  }
+}
+if (-not $InstallDir) { throw 'Could not find OneXConsole. Re-run with -InstallDir "<folder that contains OneXConsole.exe>".' }
+
+$stock = Join-Path $InstallDir 'resources\onex-fixes-backup\stock'
+$a = Join-Path $stock 'app.asar'; $e = Join-Path $stock 'OneXConsole.exe'
+if (-not (Test-Path $a) -or -not (Test-Path $e)) { throw "No stock backup found in $stock. Reinstall OneXConsole to get the original files back." }
+if ((Get-Sha $a) -ne $Spec.stock.asar_sha256 -or (Get-Sha $e) -ne $Spec.stock.exe_sha256) { throw 'The stock backup does not match the expected files. Nothing was changed.' }
+
+Write-Host 'Closing OneXConsole...'
+Get-Process OneXConsole -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+Copy-Item -LiteralPath $a -Destination (Join-Path $InstallDir 'resources\app.asar') -Force
+Copy-Item -LiteralPath $e -Destination (Join-Path $InstallDir 'OneXConsole.exe') -Force
+Write-Host 'Stock OneXConsole restored. Starting it...'
+Start-Process -FilePath (Join-Path $InstallDir 'OneXConsole.exe') -WorkingDirectory $InstallDir

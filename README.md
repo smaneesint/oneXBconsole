@@ -1,27 +1,68 @@
-# OneXConsole patcher
+# OneXConsole patcher by The Geek Supply
 
 Unofficial fixes and a redesigned quick-settings overlay for **OneXConsole** on OneXPlayer handhelds.
 
 This is not affiliated with or endorsed by One-Netbook (OneXPlayer) or Microsoft.
 
-## What's in this repo
+## The new quick-settings overlay
 
-Only our own work: patch definitions, our own overlay code and icons, and the scripts that apply them.
-**No OneXConsole files are included.** The installer patches the copy of OneXConsole that is already installed on your device,
-after checking it is the exact version the patches were made for, and backs up the originals first.
+<p>
+  <img src="docs/overlay.png" width="300" alt="The redesigned quick-settings overlay: brightness and volume sliders, power limit, fan modes, vibration, and a grid of tiles">
+  &nbsp;
+  <img src="docs/overlay-controller.png" width="300" alt="The same overlay with the controller focus ring on the Gyroscope options button">
+</p>
 
-| Folder | Contents |
-|---|---|
-| `patch/` | Find-and-replace patch definitions for OneXConsole's code |
-| `installer/` | Install and restore scripts |
-| `scripts/` | Tools for building and checking patches |
-| `HANDOFF.md` | Technical notes: how the app works, each bug and its fix |
+- A cleaner look in the style of the new Xbox full-screen experience: gradient tiles, white slider handles, a green accent for anything that is on.
+- Brightness and volume, power limit (TDP), fan mode (Auto / Preset 1 / Preset 2) and vibration strength, all on one screen.
+- Tiles for display, RGB lighting, performance overlay, Turbo, gyroscope, Fridge, game trainer, presets, battery care, HandyKit, the on-screen keyboard and the OneXConsole library. Tiles your device doesn't support are hidden.
+- The AI assistant and Mem Reduct buttons are gone. GraphiteUltra is not needed: the patcher starts from stock OneXConsole.
+
+**Controller:** D-pad or left stick to move (hold to repeat), A to select, B to close. On a slider, left and right change the value. LB / RB change the power limit from anywhere. Y opens extra options: sound settings on volume, fan presets on the fan modes, "follow frame rate" on the power limit.
+
+## Fixes included
+
+- The controller works again right after waking from sleep or hibernation, including when the screen turned off again on the lock screen.
+- Vibration strength is restored after waking.
+- Power-limit presets are re-applied when you plug in or unplug the charger, even if a wake event was missed.
+- Choosing fan Auto actually switches the fan curve off.
+- OneXConsole comes to the front properly in full-screen mode.
+
+## Install
+
+1. Make sure OneXConsole **0.10.4-fix3** is installed (the stock version, or with GraphiteUltra: the patcher finds the original files in GraphiteUltra's backup).
+2. Download this repo (green **Code** button → **Download ZIP**) and unzip it.
+3. Open **PowerShell as Administrator** in the unzipped folder and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\installer\Install.ps1
+   ```
+
+The installer checks your OneXConsole version, backs up the current files to `resources\onex-fixes-backup`, builds the patched app, checks every file in it, installs it and starts OneXConsole.
+
+To go back to stock OneXConsole:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\Restore.ps1
+```
 
 ## Before you install
 
 - Patching changes OneXConsole.exe, so it loses One-Netbook's digital signature, and it has to run with Windows' `uiAccess` setting off.
-- Only the OneXConsole version listed in the installer is supported. Any other version is refused, and nothing is changed.
-- The restore script puts the original files back.
+- Only the OneXConsole version listed above is supported. Any other version is refused, and nothing is changed.
+
+## What's in this repo
+
+Only our own work: patch definitions, our own overlay code and icons, and the scripts that apply them.
+**No OneXConsole files are included.** The installer patches the copy of OneXConsole that is already installed on your device.
+
+| Folder | Contents |
+|---|---|
+| `overlay/` | The new quick-settings screen (HTML, CSS, JavaScript) |
+| `patch/patches.json` | Every change made to OneXConsole's code, with the reason for each |
+| `installer/` | Install and restore scripts (PowerShell only, nothing else to install) |
+| `scripts/`, `patch/onex_fixes.py` | Tools for building and checking patches |
+| `docs/` | Screenshots |
+| `HANDOFF.md` | Technical notes: how the app works, each bug and its fix |
 
 ## Licence
 
