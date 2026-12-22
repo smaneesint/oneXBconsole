@@ -75,24 +75,21 @@ Install path: `C:\Program Files\OneXConsole` (registry auto-detect failed on the
 - Possible refinements: tune retry delays. If a game preset is active, the wake-time vibration re-send uses the global level, not the preset's. Restoring uiAccess=true would need trusted signing, which isn't recommended. Consider whether the Shift-tap is needed at all.
 - Safety notes given to Gibson: GraphiteUltra showed no malicious behaviour in what was checked (not a full audit), but it runs as admin, strips the signature, adds a root certificate, and installs a global keyboard hook. Remove the "GraphitePlus" certificate if the mod is ever uninstalled.
 
-## Open bug: keyboard ignores the controller in keyboard-and-mouse mode (reported 2026-12-22)
+## Keyboard ignores the controller in keyboard-and-mouse mode (fix 2, 2026-12-22, not yet tested on the device)
 
-**Still happens after commit 34854cd.** Gibson enters the mode by **pressing and holding the hardware keyboard button**, not from quick settings. The on-screen keyboard then does not respond to the controller.
+**Still happened after 34854cd** when entering the mode by holding the hardware keyboard button. Answers from the stock `background.js`:
 
-Known: `overlay/kb.js` acts on `HANDLED` messages from the main process, and only between `show` and `hide`. The four mouse-mode patches in `patches.json` only cover `setMouseSimulateEnabled` and the delayed "turn it back on" steps when quick settings, the full-screen app or the keyboard closes.
+1. **Software or firmware?** The app has no long-press code for the keyboard button. Its only inputs from the button are the helper's events `KeyboardButtonStatus` (release only) and `ToggleKeyboard`. If the hold switches the app's mouse mode, it arrives as the helper's `SetMouseSimulateEnabled` event, which goes through `setMouseSimulateEnabled`. Nothing else sets `simulateEnabled` around it (the other writers are quick settings, the full-screen app, the keyboard itself, presets and the settings toggle). The in-app combo is Back+Start held 0.6 s, not the keyboard button.
+2. **Order:** the keyboard opens on the button's **release** (every release with `funcButtonMode`, otherwise a double press; a single press opens quick settings after 0.5 s). The keyboard's `show()` awaits three slow calls (sync mouse mode, read resolution, load settings) before the window is visible, and 34854cd only treated the keyboard as open once visible. A `SetMouseSimulateEnabled(true)` landing in that gap was applied, so the keyboard opened with mouse mode on and its `HANDLED` filter (`!simulateEnabled`) dropped every controller event. This is the likely cause.
+3. **Do `HANDLED` messages reach the keyboard?** Not answerable from code; the app logged nothing about mouse mode.
 
-Not known (needs stock `background.js` and the device; neither was available when this was written):
+**Fix (patches "keyboard race: ...")**
+- The keyboard counts as open from the start of `show()` (`__gxKbWant`) until `hide()`, so mouse-mode requests in that gap are deferred to the close.
+- If mouse mode is on anyway when the keyboard becomes visible, it is paused again and restored on close (`lastSimulateEnabled = true`). Not done when the library window is open (stock never paused it there).
 
-1. **Software or firmware mode?** While in the mode, does `o.default.simulateEnabled` become true?
-   - True: trace what handles the long press. It may set the flag and call `Oe.syncSimulateEnabled()` directly, bypassing `setMouseSimulateEnabled`, or run after the keyboard's `show` has already paused mouse mode.
-   - False: the mode is probably set in CompatLayerCT or the controller firmware. `simulateEnabled=false` + sync may then do nothing, and another call is needed to switch the pad back while the keyboard is open.
-2. **Order of events:** is the keyboard opened by the same button (short press, or the start of the hold), before or after the mode changes?
-3. **Do any `HANDLED` messages reach the keyboard window in this mode?** If they do, the fault is in `kb.js` (`active` false, or different event codes). If not, it is upstream.
+**Logging** (lines start with `gx:` in `C:\Windows\OEM\gz_log\<date>.log`): helper events `KeyboardButtonStatus` / `ToggleKeyboard` / `SetMouseSimulateEnabled`, every `setMouseSimulateEnabled` call, keyboard show / shown / hide with the flag values, and the first 8 controller events per opening marked "sent" or "dropped". If it still fails and the log shows **no** "kb HANDLED" lines while pressing buttons, the mode lives in the helper or firmware (question 1 "false") and the controller never reaches the app; the fix would then need another call to the helper.
 
-Log these with `k.A.info("gx: ...")`: the long-press handler, every `syncSimulateEnabled` call with the flag's value, keyboard show/hide, and `HANDLED` sends. Reproduce once and read `C:\Windows\OEM\gz_log\<date>.log`.
-Mouse mode must come back when the keyboard closes.
+## Charger badge (2026-12-22, not yet tested on the device)
 
-## Fast charger badge (fixed in the overlay 2026-12-22, not yet tested on the device)
-
-The overlay ignored `qcIcon: null`, so the badge could never clear, and it did not check for power at all. It now needs `qcIcon` and real AC power (`navigator.getBattery().charging`, which on Windows means "AC connected").
-Still to check in `background.js`: what values `qcIcon` takes. If it is also set for ordinary chargers, the badge will show for those while plugged in.
+`qcIcon` is not a fast-charger flag. It is the power-source icon from `adjustMaxTdpMap[powerSupplyMode].qcIcon`, sent to quick settings through `setCurrentSetting` whenever the source changes, and only on devices with an `adjustMaxTdpType` (the power-supply-mode models). Values: `icon_power_battery` (on battery), `icon_power_battery_low` (500), `icon_power_battery_overheat` (501), `icon_power_typec65` (modes 8, 9), `icon_power_typec100` (2, 3), `icon_power_typec140` and `icon_power_dcin` (4, 5, by model). `o.default.qcIcon` is never assigned, so the first `showInit` has none.
+The overlay now names the charger (only while on AC) or shows "Low battery" / "Battery hot" (always); plain battery shows nothing.

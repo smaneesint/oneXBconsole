@@ -105,9 +105,17 @@
     renderStatus();
   }
 
-  // qcIcon is the app's fast-charger marker. It can outlive the charger, so also require real plugged-in state.
-  // (On Windows, Chromium's battery "charging" means "on AC power", so it stays true at 100% or at a charge limit.)
-  function renderCharger() { $('chargerChip').hidden = !(S.qcIcon && S.charging); }
+  // qcIcon is the app's power-source icon name (set for every power state, not only fast chargers).
+  // Charger names show only while plugged in, since the value can outlive the charger. (On Windows, Chromium's
+  // battery "charging" means "on AC power", so it stays true at 100% or at a charge limit.) The two
+  // battery states (they lower the power limit) show whatever the plug state.
+  const CHARGER = { icon_power_typec65: '65 W charger', icon_power_typec100: '100 W charger', icon_power_typec140: '140 W charger', icon_power_dcin: 'DC charger' };
+  const LIMITED = { icon_power_battery_low: 'Low battery', icon_power_battery_overheat: 'Battery hot' };
+  function renderCharger() {
+    const text = LIMITED[S.qcIcon] || (S.charging ? CHARGER[S.qcIcon] : null);
+    $('chargerChip').hidden = !text;
+    if (text) $('chargerChip').textContent = text;
+  }
 
   function renderStatus() {
     const d = new Date();
