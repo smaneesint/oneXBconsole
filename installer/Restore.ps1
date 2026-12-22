@@ -26,8 +26,12 @@ if (-not (Test-Path $a) -or -not (Test-Path $e)) { throw "No stock backup found 
 if ((Get-Sha $a) -ne $Spec.stock.asar_sha256 -or (Get-Sha $e) -ne $Spec.stock.exe_sha256) { throw 'The stock backup does not match the expected files. Nothing was changed.' }
 
 Write-Host 'Closing OneXConsole...'
-Get-Process OneXConsole -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 2
+# Also stop its hardware helper (CompatLayerCT); a leftover helper makes the restarted app fail to start.
+$procs = 'OneXConsole', 'CompatLayerCT'
+Get-Process -Name $procs -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+for ($i = 0; $i -lt 20 -and (Get-Process -Name $procs -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+if (Get-Process -Name $procs -ErrorAction SilentlyContinue) { throw 'OneXConsole or its helper (CompatLayerCT) would not close. Restart the computer and run Restore.ps1 again. Nothing was changed.' }
+Start-Sleep -Seconds 1
 Copy-Item -LiteralPath $a -Destination (Join-Path $InstallDir 'resources\app.asar') -Force
 Copy-Item -LiteralPath $e -Destination (Join-Path $InstallDir 'OneXConsole.exe') -Force
 Write-Host 'Stock OneXConsole restored. Starting it...'

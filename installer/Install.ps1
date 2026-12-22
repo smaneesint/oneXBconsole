@@ -187,8 +187,13 @@ if ($BuildOnly) { Write-Host "Built into $work (app.asar $(Get-Sha $newAsar), ex
 if ((Get-Sha $asarPath) -eq (Get-Sha $newAsar) -and (Get-Sha $exePath) -eq (Get-Sha $newExe)) { Write-Host 'This version is already installed. Nothing to do.'; Remove-Item -Recurse -Force $work; exit 0 }
 
 Write-Host 'Closing OneXConsole...'
-Get-Process OneXConsole -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 2
+# Also stop its hardware helper (CompatLayerCT). If an old helper is left behind, the restarted app sees it
+# "already running", cannot connect to it and shows "Start failured".
+$procs = 'OneXConsole', 'CompatLayerCT'
+Get-Process -Name $procs -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+for ($i = 0; $i -lt 20 -and (Get-Process -Name $procs -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+if (Get-Process -Name $procs -ErrorAction SilentlyContinue) { throw 'OneXConsole or its helper (CompatLayerCT) would not close. Restart the computer and run the installer again. Nothing was changed.' }
+Start-Sleep -Seconds 1
 
 $stockDir = Join-Path $backupRoot 'stock'
 if (-not (Test-Path (Join-Path $stockDir 'app.asar'))) {
