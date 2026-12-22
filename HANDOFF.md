@@ -74,3 +74,25 @@ Install path: `C:\Program Files\OneXConsole` (registry auto-detect failed on the
 - Any OneXConsole update or GraphiteUltra reinstall overwrites the patches. The installer refuses unknown builds, so a new build must be re-patched from its own files.
 - Possible refinements: tune retry delays. If a game preset is active, the wake-time vibration re-send uses the global level, not the preset's. Restoring uiAccess=true would need trusted signing, which isn't recommended. Consider whether the Shift-tap is needed at all.
 - Safety notes given to Gibson: GraphiteUltra showed no malicious behaviour in what was checked (not a full audit), but it runs as admin, strips the signature, adds a root certificate, and installs a global keyboard hook. Remove the "GraphitePlus" certificate if the mod is ever uninstalled.
+
+## Open bug: keyboard ignores the controller in keyboard-and-mouse mode (reported 2026-12-22)
+
+**Still happens after commit 34854cd.** Gibson enters the mode by **pressing and holding the hardware keyboard button**, not from quick settings. The on-screen keyboard then does not respond to the controller.
+
+Known: `overlay/kb.js` acts on `HANDLED` messages from the main process, and only between `show` and `hide`. The four mouse-mode patches in `patches.json` only cover `setMouseSimulateEnabled` and the delayed "turn it back on" steps when quick settings, the full-screen app or the keyboard closes.
+
+Not known (needs stock `background.js` and the device; neither was available when this was written):
+
+1. **Software or firmware mode?** While in the mode, does `o.default.simulateEnabled` become true?
+   - True: trace what handles the long press. It may set the flag and call `Oe.syncSimulateEnabled()` directly, bypassing `setMouseSimulateEnabled`, or run after the keyboard's `show` has already paused mouse mode.
+   - False: the mode is probably set in CompatLayerCT or the controller firmware. `simulateEnabled=false` + sync may then do nothing, and another call is needed to switch the pad back while the keyboard is open.
+2. **Order of events:** is the keyboard opened by the same button (short press, or the start of the hold), before or after the mode changes?
+3. **Do any `HANDLED` messages reach the keyboard window in this mode?** If they do, the fault is in `kb.js` (`active` false, or different event codes). If not, it is upstream.
+
+Log these with `k.A.info("gx: ...")`: the long-press handler, every `syncSimulateEnabled` call with the flag's value, keyboard show/hide, and `HANDLED` sends. Reproduce once and read `C:\Windows\OEM\gz_log\<date>.log`.
+Mouse mode must come back when the keyboard closes.
+
+## Fast charger badge (fixed in the overlay 2026-12-22, not yet tested on the device)
+
+The overlay ignored `qcIcon: null`, so the badge could never clear, and it did not check for power at all. It now needs `qcIcon` and real AC power (`navigator.getBattery().charging`, which on Windows means "AC connected").
+Still to check in `background.js`: what values `qcIcon` takes. If it is also set for ordinary chargers, the badge will show for those while plugged in.

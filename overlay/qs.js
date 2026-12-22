@@ -77,7 +77,7 @@
       $('tdpTicks').innerHTML = ticks.join('');
     }
     $('tffChip').hidden = !(S.supportTdpFollowFramerate && S.tffMode === 2);
-    $('chargerChip').hidden = !S.qcIcon;
+    renderCharger();
 
     document.querySelectorAll('[data-fan]').forEach(b => {
       const on = Number(b.dataset.fan) === Number(S.fanMode);
@@ -105,6 +105,10 @@
     renderStatus();
   }
 
+  // qcIcon is the app's fast-charger marker. It can outlive the charger, so also require real plugged-in state.
+  // (On Windows, Chromium's battery "charging" means "on AC power", so it stays true at 100% or at a charge limit.)
+  function renderCharger() { $('chargerChip').hidden = !(S.qcIcon && S.charging); }
+
   function renderStatus() {
     const d = new Date();
     $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -115,6 +119,7 @@
       $('battFill').setAttribute('width', String(Math.max(1, 15.5 * S.battery / 100)));
     }
     $('battBolt').hidden = !S.charging;
+    renderCharger();
   }
   setInterval(renderStatus, 10000);
   if (navigator.getBattery) {
@@ -248,17 +253,19 @@
       if (!d) return;
       const keys = ['supportFunc', 'minTdp', 'maxTdp', 'tdp', 'fanSpeed', 'fanMode', 'rgbEnable', 'cpuBoost', 'tffMode',
         'supportTdpFollowFramerate', 'gyroControllerMode', 'gyroTriggerMode', 'intelPnPPowerMode', 'intelPnPPowerOEMVar',
-        'trainerUsing', 'osdType', 'chargeLimit', 'byPassPowerMode', 'qcIcon', 'apiMode', 'fridgeSuspendingCount'];
+        'trainerUsing', 'osdType', 'chargeLimit', 'byPassPowerMode', 'apiMode', 'fridgeSuspendingCount'];
       keys.forEach(k => { if (d[k] != null) S[k] = d[k]; });
+      if (d.qcIcon !== undefined) S.qcIcon = d.qcIcon; // null clears it
       if (d.vibrationLevel != null) S.vibration = d.vibrationLevel;
       if (d.gyroEnable != null) S.gyroEnable = d.gyroEnable;
       render();
     });
     ipc.on('setCurrentSetting', (e, d) => {
       if (!d) return;
-      ['tdp', 'maxTdp', 'qcIcon', 'tffMode', 'supportTdpFollowFramerate', 'rgbEnable', 'cpuBoost', 'gyroEnable',
+      ['tdp', 'maxTdp', 'tffMode', 'supportTdpFollowFramerate', 'rgbEnable', 'cpuBoost', 'gyroEnable',
         'gyroControllerMode', 'gyroTriggerMode', 'intelPnPPowerOEMVar', 'trainerUsing', 'osdType', 'chargeLimit',
         'byPassPowerMode', 'fanMode', 'fridgeSuspendingCount'].forEach(k => { if (d[k] != null) S[k] = d[k]; });
+      if (d.qcIcon !== undefined) S.qcIcon = d.qcIcon; // null clears it
       if ('trainerName' in d) S.trainerName = d.trainerName;
       if (d.gamePresetTitle !== undefined) S.gamePresetTitle = d.gamePresetTitle;
       if (S.supportFunc.brightness && d.brightness != null) S.brightness = d.brightness;

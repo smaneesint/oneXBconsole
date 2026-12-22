@@ -47,7 +47,7 @@
         UI.tile('c1', 'Show desktop', null, 'desk', () => send('handyKit_backToDesktop')),
         UI.tile('c2', 'Minimise window', null, 'min', () => send('handyKit_minimizeTopWindow')),
         UI.tile('c3', 'Close window', null, 'close', () => send('handyKit_closeTopWindow')),
-        st.sf.enableProgramHandle ? UI.tile('c4', 'Controller power', onOff(st.handlePower), 'power', () => { st.handlePower = !st.handlePower; send('handyKit_setHandlePower', st.handlePower); refresh(); }, { on: st.handlePower }) : null,
+        st.sf.enableProgramHandle ? UI.tile('c4', 'Controller power', onOff(st.handlePower), 'gamepad', () => { st.handlePower = !st.handlePower; send('handyKit_setHandlePower', st.handlePower); refresh(); }, { on: st.handlePower }) : null,
         UI.tile('c5', 'Sound and vibration', onOff(st.soundVib), 'vib', () => { st.soundVib = !st.soundVib; send('handyKit_soundVibration', st.soundVib); refresh(); }, { on: st.soundVib }),
         UI.tile('c6', 'Controller keyboard', null, 'kb', () => send('handyKit_showHandleKeyboard')),
         UI.tile('c7', 'Windows keyboard', null, 'kb', () => send('handyKit_showWindowsKeyboard')),

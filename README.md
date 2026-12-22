@@ -43,6 +43,7 @@ The controller keyboard is redesigned in the same style, with the same full PC l
 - Choosing fan Auto actually switches the fan curve off.
 - OneXConsole comes to the front properly in full-screen mode.
 - The controller keeps working on the on-screen keyboard in mouse mode. Before, opening the keyboard from quick settings switched mouse mode back on a moment later, so only the mouse worked on it. Mouse mode now waits until the keyboard closes.
+- The "Fast charger" badge only shows while the device is plugged in.
 - Keys from the on-screen keyboard always arrive in the order they were pressed.
 
 ## Install
