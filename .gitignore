@@ -1,0 +1,10 @@
+# Never commit OneXConsole's own files (they belong to One-Netbook) or anything built from them.
+build/
+*.asar
+*.exe
+*.node
+background.js
+chunk-*.js
+chunk-*.css
+__pycache__/
+.claude/
