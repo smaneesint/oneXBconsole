@@ -1,5 +1,5 @@
 @echo off
-rem Puts the stock OneXConsole files back. Double-click this file; Windows asks for administrator rights.
+rem oneXBconsole: puts the stock OneXConsole files back. Double-click this file; Windows asks for administrator rights.
 setlocal
 cd /d "%~dp0"
 net session >nul 2>&1

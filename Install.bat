@@ -1,5 +1,5 @@
 @echo off
-rem Installs the OneXConsole patch. Double-click this file; Windows asks for administrator rights.
+rem Installs oneXBconsole (patches OneXConsole). Double-click this file; Windows asks for administrator rights.
 setlocal
 cd /d "%~dp0"
 net session >nul 2>&1

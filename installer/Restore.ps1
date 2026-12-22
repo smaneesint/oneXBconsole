@@ -1,5 +1,5 @@
 <#
-  OneXConsole patcher by The Geek Supply: restore.
+  oneXBconsole by The Geek Supply: restore.
   Puts the stock OneXConsole files back (saved by Install.ps1 in resources\onex-fixes-backup\stock).
   Run from an Administrator PowerShell:
     powershell -ExecutionPolicy Bypass -File .\installer\Restore.ps1
@@ -38,6 +38,7 @@ $a = Join-Path $stock 'app.asar'; $e = Join-Path $stock 'OneXConsole.exe'
 if (-not (Test-Path $a) -or -not (Test-Path $e)) { throw "No stock backup found in $stock. Reinstall OneXConsole to get the original files back." }
 if ((Get-Sha $a) -ne $Spec.stock.asar_sha256 -or (Get-Sha $e) -ne $Spec.stock.exe_sha256) { throw 'The stock backup does not match the expected files. Nothing was changed.' }
 
+Write-Host 'oneXBconsole by The Geek Supply: restoring stock OneXConsole'
 Write-Host 'Closing OneXConsole...'
 # Also stop its hardware helper (CompatLayerCT); a leftover helper makes the restarted app fail to start.
 $procs = 'OneXConsole', 'CompatLayerCT'

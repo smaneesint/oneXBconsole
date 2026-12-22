@@ -1,5 +1,5 @@
 <#
-  OneXConsole patcher by The Geek Supply: installer.
+  oneXBconsole by The Geek Supply: installer.
 
   Patches the OneXConsole that is installed on this device (no OneXConsole files are shipped with this repo):
    - fixes: controller and vibration after wake, presets on plug/unplug, fan Auto mode, full-screen focus
@@ -187,6 +187,7 @@ if (-not $InstallDir -or -not (Test-Path (Join-Path $InstallDir 'OneXConsole.exe
 if (-not $InstallDir -or -not (Test-Path (Join-Path $InstallDir 'OneXConsole.exe'))) { throw 'Could not find OneXConsole. Re-run with -InstallDir "<folder that contains OneXConsole.exe>".' }
 $exePath = Join-Path $InstallDir 'OneXConsole.exe'; $asarPath = Join-Path $InstallDir 'resources\app.asar'
 $backupRoot = Join-Path $InstallDir 'resources\onex-fixes-backup'
+Write-Host 'oneXBconsole by The Geek Supply'
 Write-Host "OneXConsole found at $InstallDir"
 
 # Stock files may be installed, in our own backup, or in GraphiteUltra's backup.

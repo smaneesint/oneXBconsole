@@ -1,4 +1,4 @@
-# OneXConsole patcher by The Geek Supply
+# oneXBconsole by The Geek Supply
 
 Unofficial fixes and a redesigned quick-settings overlay for **OneXConsole** on OneXPlayer handhelds.
 
@@ -50,7 +50,7 @@ The controller keyboard is redesigned in the same style, with the same full PC l
 ## Install
 
 1. Make sure OneXConsole **0.10.4-fix3** is installed (the stock version, or with GraphiteUltra: the patcher finds the original files in GraphiteUltra's backup).
-2. Download the latest release from the [Releases page](https://github.com/smaneesint/onexconsole-thegeeksupply-patcher/releases/latest) (`onexconsole-patcher-<version>.zip`) and unzip it.
+2. Download the latest release from the [Releases page](https://github.com/smaneesint/oneXBconsole/releases/latest) (the `.zip` file under **Assets**) and unzip it.
 3. Double-click **`Install.bat`** in the unzipped folder and choose **Yes** when Windows asks for administrator rights.
    If Windows shows "Windows protected your PC" or a security warning (it does for files from the internet), choose **More info → Run anyway** or **Run**.
 
