@@ -105,3 +105,16 @@ Moved the mouse pointer onto the focused key after each D-pad move (a hidden Pow
 
 `qcIcon` is not a fast-charger flag. It is the power-source icon from `adjustMaxTdpMap[powerSupplyMode].qcIcon`, sent to quick settings through `setCurrentSetting` whenever the source changes, and only on devices with an `adjustMaxTdpType` (the power-supply-mode models). Values: `icon_power_battery` (on battery), `icon_power_battery_low` (500), `icon_power_battery_overheat` (501), `icon_power_typec65` (modes 8, 9), `icon_power_typec100` (2, 3), `icon_power_typec140` and `icon_power_dcin` (4, 5, by model). `o.default.qcIcon` is never assigned, so the first `showInit` has none.
 The overlay now names the charger (only while on AC) or shows "Low battery" / "Battery hot" (always); plain battery shows nothing.
+
+## Reported on the device 2026-12-23 (changes on branch claude/wake-focus-charging, not yet tested on the device)
+
+**1. Controller takes over 10 s after hibernate wake -> screen goes black on the lock screen -> power button -> unlock. STILL OPEN.** The v3 reconnect on unlock did not solve it, and the cause is not known. Our wake lines went through `k.A.info`, which never reached a file, so there was no evidence either way. They now go to `%APPDATA%\gamerzone\gx-debug-<date>.log` through `__gxLog`. After a reproduction (press the D-pad repeatedly from the moment of unlocking, with quick settings open), read it like this:
+- No `unlock-screen` line, or a late one: the event is missing or delayed, so the reconnect needs another trigger.
+- `hid cleared` or `hid recheck ... took` with large times: the helper is blocking.
+- Several `hid kick devchange` lines: device-change events keep clearing the link. Our own `clearAll` on each one may be making the wait longer.
+- `controller event 1 from helper Nms after unlock` early, but `quick settings first controller event` late: the app or overlay is dropping events, not the HID link.
+- Rechecks finish quickly but the first helper event is late: `checkHIDStatus` alone does not reconnect; trace what the monitor loop does afterwards in stock `background.js`.
+
+**2. No charging symbol.** `battBolt` is an SVG element, and `.hidden = false` does nothing on SVG (only HTML elements have that property). Now uses `toggleAttribute`. The bar also turns green while plugged in and fills fully at 100%.
+
+**3. OneXConsole opens behind the current app** (OneX button hold, or the quick-settings tile). Two faults in `__gxForceFg`: it gave up when `isFocused()` was true, but Electron answers that with `GetActiveWindow()`, which is per thread and can be true while another app is in front; and it tapped Shift (FSE only), while Windows documents Alt as the key that allows `SetForegroundWindow`. It now always makes its 3 attempts and holds Alt during each. Log lines start with `focus:`. No `focus:` lines on opening means that path does not go through `GameMgrAppWindow.show()`'s patched line.

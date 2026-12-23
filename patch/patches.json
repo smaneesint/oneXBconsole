@@ -12,7 +12,7 @@
         "id": "resume: re-check controller + restore vibration",
         "why": "After wake the app clears its controller link and only re-checks it ~10s later. Re-check it right away and a few more times; also re-send the saved vibration level, which the wake handler never restored.",
         "anchor": "Ne.markReload();var e=await C.A.load();if(Qe.resumeReset(),",
-        "replace": "Ne.markReload();try{[600,2e3,4500,8e3].forEach(d=>setTimeout(()=>{Oe.checkHIDStatus().then(()=>k.A.info(\"gx: hid recheck resume \"+d)).catch(x=>k.A.error(x))},d))}catch(x){k.A.error(x)}var e=await C.A.load();try{if(o.default.supportFunc.vibration&&null!=e.vibrationLevel){const __gxLv=e.vibrationLevel;[6e3,12e3].forEach(d=>setTimeout(async()=>{try{await H.setLevel(__gxLv,!1);k.A.info(\"gx: vibration restored -> \"+__gxLv)}catch(x){k.A.error(x)}},d))}}catch(x){k.A.error(x)}if(Qe.resumeReset(),"
+        "replace": "Ne.markReload();try{globalThis.__gxWake={t:Date.now(),why:\"resume\",n:0};[600,2e3,4500,8e3].forEach(d=>setTimeout(()=>{const s=Date.now();Oe.checkHIDStatus().then(()=>globalThis.__gxLog&&globalThis.__gxLog(\"hid recheck resume \"+d+\" took \"+(Date.now()-s)+\"ms\")).catch(x=>k.A.error(x))},d))}catch(x){k.A.error(x)}var e=await C.A.load();try{if(o.default.supportFunc.vibration&&null!=e.vibrationLevel){const __gxLv=e.vibrationLevel;[6e3,12e3].forEach(d=>setTimeout(async()=>{try{await H.setLevel(__gxLv,!1);k.A.info(\"gx: vibration restored -> \"+__gxLv)}catch(x){k.A.error(x)}},d))}}catch(x){k.A.error(x)}if(Qe.resumeReset(),"
       },
       {
         "id": "resume: restart monitor loop sooner",
@@ -58,9 +58,9 @@
       },
       {
         "id": "focus: helper",
-        "why": "Pull the full-screen app to the front when Windows (esp. Xbox FSE) refuses to give it focus.",
+        "why": "Pull the full-screen app to the front when Windows refuses to give it focus. The first version skipped its work when isFocused() was true, but Electron answers that per thread (GetActiveWindow), so it is true even when another app is in front. It also tapped Shift, and only in Xbox FSE; Windows documents Alt as the key that allows a foreground change. Now it always tries, holding Alt while it asks.",
         "anchor": "const hy={win:()=>ty,",
-        "replace": "globalThis.__gxForceFg=function(w){try{if(!w||w.isDestroyed())return;let fse=globalThis.__gxFseOn;if(void 0===fse){Hl.fseIsEnabled().then(v=>{globalThis.__gxFseOn=!!v}).catch(()=>{});fse=!1}const go=n=>{try{if(w.isDestroyed()||!w.isVisible()||w.isFocused())return;if(globalThis.__gxFseOn){try{r(85200).keyTap(\"shift\")}catch(e){}}w.setAlwaysOnTop(!0,\"screen-saver\");w.show();w.moveTop();w.focus();w.webContents.focus();setTimeout(()=>{try{w.isDestroyed()||w.setAlwaysOnTop(!1)}catch(e){}},400);console.log(\"gx: forced foreground attempt\",n,\"fse=\",!!globalThis.__gxFseOn)}catch(e){k.A.error(e)}};[80,600,1500].forEach((d,i)=>setTimeout(()=>go(i+1),d))}catch(e){k.A.error(e)}};const hy={win:()=>ty,"
+        "replace": "globalThis.__gxForceFg=function(w){const log=m=>{globalThis.__gxLog&&globalThis.__gxLog(\"focus: \"+m)};try{if(!w||w.isDestroyed())return;const go=n=>{let kb=null;try{if(w.isDestroyed()||!w.isVisible())return void log(\"attempt \"+n+\" skipped, window not visible\");const was=w.isFocused();try{kb=r(85200);kb.keyToggle(\"alt\",\"down\")}catch(e){kb=null;log(\"alt failed \"+e)}try{w.setAlwaysOnTop(!0,\"screen-saver\");w.show();w.moveTop();w.focus();w.webContents.focus()}finally{if(kb)kb.keyToggle(\"alt\",\"up\")}setTimeout(()=>{try{w.isDestroyed()||w.setAlwaysOnTop(!1)}catch(e){}},400);log(\"attempt \"+n+\" electron focused before=\"+was+\" after=\"+w.isFocused())}catch(e){log(\"attempt \"+n+\" error \"+e);k.A.error(e)}};[80,600,1500].forEach((d,i)=>setTimeout(()=>go(i+1),d))}catch(e){k.A.error(e)}};const hy={win:()=>ty,"
       },
       {
         "id": "focus: call helper after show",
@@ -72,7 +72,7 @@
         "id": "controller: shared reconnect helper, run it on unlock",
         "why": "Bug: wake from hibernation, leave it on the lock screen until the screen turns off, then power on and unlock. This device uses Modern Standby, so the screen turning off puts it into standby again; the second wake does not reliably raise the \"resume\" event, so the wake fix never ran. Unlocking now always reconnects the controller.",
         "anchor": "n.powerMonitor.on(\"unlock-screen\",async()=>{console.log(\"unlock-screen\")})",
-        "replace": "globalThis.__gxHidKick=async function(why,clear){try{k.A.info(\"gx: hid kick \"+why);if(clear){try{await Ne.clearAll()}catch(e){k.A.error(e)}Ne.markReload()}[300,1500,3500,7e3].forEach(d=>setTimeout(()=>{Oe.checkHIDStatus().then(()=>k.A.info(\"gx: hid recheck \"+why+\" \"+d)).catch(x=>k.A.error(x))},d))}catch(e){k.A.error(e)}},n.powerMonitor.on(\"lock-screen\",()=>{k.A.info(\"gx: lock-screen\")}),n.powerMonitor.on(\"unlock-screen\",async()=>{console.log(\"unlock-screen\");globalThis.__gxHidKick(\"unlock\",!0)})"
+        "replace": "globalThis.__gxHidKick=async function(why,clear){try{globalThis.__gxLog&&globalThis.__gxLog(\"hid kick \"+why);if(clear){const s=Date.now();try{await Ne.clearAll()}catch(e){k.A.error(e)}Ne.markReload();globalThis.__gxLog&&globalThis.__gxLog(\"hid cleared \"+why+\" took \"+(Date.now()-s)+\"ms\")}[300,1500,3500,7e3].forEach(d=>setTimeout(()=>{const s=Date.now();Oe.checkHIDStatus().then(()=>globalThis.__gxLog&&globalThis.__gxLog(\"hid recheck \"+why+\" \"+d+\" took \"+(Date.now()-s)+\"ms\")).catch(x=>k.A.error(x))},d))}catch(e){k.A.error(e)}},n.powerMonitor.on(\"lock-screen\",()=>{globalThis.__gxLog&&globalThis.__gxLog(\"lock-screen\")}),n.powerMonitor.on(\"unlock-screen\",async()=>{console.log(\"unlock-screen\");globalThis.__gxLog&&globalThis.__gxLog(\"unlock-screen\");globalThis.__gxWake={t:Date.now(),why:\"unlock\",n:0};globalThis.__gxHidKick(\"unlock\",!0)})"
       },
       {
         "id": "controller: reconnect quickly when devices change",
@@ -82,15 +82,15 @@
       },
       {
         "id": "log: suspend to the log file",
-        "why": "Write wake events to the app log (C:\\Windows\\OEM\\gz_log) so timing can be checked.",
+        "why": "Write wake events to gx-debug-<date>.log (%APPDATA%\\gamerzone) so timing can be checked. The app's own logger never wrote our lines.",
         "anchor": "console.log(\"system suspend\")",
-        "replace": "console.log(\"system suspend\"),k.A.info(\"gx: system suspend\")"
+        "replace": "console.log(\"system suspend\"),globalThis.__gxLog&&globalThis.__gxLog(\"system suspend\")"
       },
       {
         "id": "log: resume to the log file",
-        "why": "Write wake events to the app log so timing can be checked.",
+        "why": "Write wake events to gx-debug-<date>.log (%APPDATA%\\gamerzone) so timing can be checked. The app's own logger never wrote our lines.",
         "anchor": "console.log(\"system resume\")",
-        "replace": "console.log(\"system resume\"),k.A.info(\"gx: system resume\")"
+        "replace": "console.log(\"system resume\"),globalThis.__gxLog&&globalThis.__gxLog(\"system resume\")"
       },
       {
         "id": "overlay: load the redesigned quick settings",
@@ -160,9 +160,9 @@
       },
       {
         "id": "log: keyboard button and mouse-mode events",
-        "why": "Writes the helper's keyboard-button, ToggleKeyboard and SetMouseSimulateEnabled events to the app log, to see in which order holding the keyboard button sends them. While the keyboard is open it also logs the first 30 raw controller events from the helper, to compare with what reaches the keyboard.",
+        "why": "Writes the helper's keyboard-button, ToggleKeyboard and SetMouseSimulateEnabled events to the app log, to see in which order holding the keyboard button sends them. While the keyboard is open it also logs the first 30 raw controller events from the helper, to compare with what reaches the keyboard. After each wake or unlock it logs the first 3 controller events and how long they took to arrive.",
         "anchor": "async handleBiz(e){let t=o.default.KeyboardService,",
-        "replace": "async handleBiz(e){\"GamepadEvent\"==e.eventName&&globalThis.__gxKbOpen&&globalThis.__gxKbOpen()&&(globalThis.__gxGpEv=(globalThis.__gxGpEv||0)+1)<=30&&globalThis.__gxLog&&globalThis.__gxLog(\"helper GamepadEvent \"+JSON.stringify(e.eventParams)+\" sim=\"+o.default.simulateEnabled);(\"KeyboardButtonStatus\"==e.eventName||\"SetMouseSimulateEnabled\"==e.eventName||\"ToggleKeyboard\"==e.eventName)&&globalThis.__gxLog&&globalThis.__gxLog(\"event \"+e.eventName+\" \"+JSON.stringify(e.eventParams));let t=o.default.KeyboardService,"
+        "replace": "async handleBiz(e){if(\"GamepadEvent\"==e.eventName&&globalThis.__gxWake&&globalThis.__gxWake.n<3){const g=globalThis.__gxWake;g.n++;globalThis.__gxLog&&globalThis.__gxLog(\"controller event \"+g.n+\" from helper \"+(Date.now()-g.t)+\"ms after \"+g.why+\" \"+JSON.stringify(e.eventParams))}\"GamepadEvent\"==e.eventName&&globalThis.__gxKbOpen&&globalThis.__gxKbOpen()&&(globalThis.__gxGpEv=(globalThis.__gxGpEv||0)+1)<=30&&globalThis.__gxLog&&globalThis.__gxLog(\"helper GamepadEvent \"+JSON.stringify(e.eventParams)+\" sim=\"+o.default.simulateEnabled);(\"KeyboardButtonStatus\"==e.eventName||\"SetMouseSimulateEnabled\"==e.eventName||\"ToggleKeyboard\"==e.eventName)&&globalThis.__gxLog&&globalThis.__gxLog(\"event \"+e.eventName+\" \"+JSON.stringify(e.eventParams));let t=o.default.KeyboardService,"
       }
     ]
   },

@@ -124,9 +124,11 @@
     $('wifi').setAttribute('aria-label', navigator.onLine ? 'Online' : 'Offline');
     if (S.battery != null) {
       $('battPct').textContent = S.battery + '%';
-      $('battFill').setAttribute('width', String(Math.max(1, 15.5 * S.battery / 100)));
+      $('battFill').setAttribute('width', String(Math.max(1, 17 * S.battery / 100)));
     }
-    $('battBolt').hidden = !S.charging;
+    $('battBolt').toggleAttribute('hidden', !S.charging); // SVG elements have no .hidden property
+    $('battFill').style.fill = S.charging ? '#3fb950' : '';
+    $('battPct').parentElement.setAttribute('aria-label', 'Battery ' + (S.battery != null ? S.battery + '%' : 'level unknown') + (S.charging ? ', plugged in' : ''));
     renderCharger();
   }
   setInterval(renderStatus, 10000);
@@ -242,8 +244,12 @@
 
   // ---------- messages from the main process ----------
   if (ipc) {
-    ipc.on('HANDLED', (e, ev) => onHandled(ev));
+    // Debug log (gx-debug-<date>.log): when the panel opens and the first controller event it gets.
+    let logged = 0;
+    const dbg = (m) => { try { ipc.send('gxKbLog', 'quick settings ' + m); } catch (e) { /* none */ } };
+    ipc.on('HANDLED', (e, ev) => { if (logged++ < 1) dbg('first controller event ' + (ev && ev.type) + ' active=' + active); onHandled(ev); });
     ipc.on('show', () => {
+      logged = 0; dbg('show');
       active = true; document.body.classList.remove('hiding'); fit(); play('confirm');
       if (!focused || focused.offsetParent === null) setFocus(visibleNav()[0]);
       render();
