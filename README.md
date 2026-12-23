@@ -17,7 +17,7 @@ This is not affiliated with or endorsed by One-Netbook (OneXPlayer) or Microsoft
 - Tiles for display, RGB lighting, performance overlay, Turbo, gyroscope, Fridge, game trainer, presets, battery care, HandyKit, the on-screen keyboard and the OneXConsole library. Tiles your device doesn't support are hidden.
 - The AI assistant and Mem Reduct buttons are gone. GraphiteUltra is not needed: the patcher starts from stock OneXConsole.
 
-**Controller:** D-pad or left stick to move (hold to repeat), A to select, B to close. On a slider, left and right change the value. LB / RB change the power limit from anywhere. Y opens extra options: sound settings on volume, fan presets on the fan modes, "follow frame rate" on the power limit.
+**Controller:** D-pad or left stick to move (hold to repeat), A to select, B to close. On a slider, press A to select it (a square frame appears around the handle), then left and right change the value; A or up/down keep it, B puts the old value back. Sliders in the sub-screens work the same way. LB / RB change the power limit from anywhere. Y opens extra options: sound settings on volume, fan presets on the fan modes, "follow frame rate" on the power limit.
 
 ### The screens behind the tiles
 

@@ -105,7 +105,7 @@
       const fmt = o.fmt || (x => String(x));
       const valEl = h('span', { class: 'val' }, fmt(v));
       const input = h('input', { class: 'xr nav', type: 'range', min: lo, max: hi, step: o.step || 1, value: v, 'aria-label': name, 'data-k': k, disabled: o.disabled });
-      const paint = (x) => { input.style.setProperty('--p', ((x - lo) / (hi - lo || 1) * 100) + '%'); valEl.textContent = fmt(x); };
+      const paint = (x) => { input.style.setProperty('--p', ((x - lo) / (hi - lo || 1) * 100) + '%'); input.style.setProperty('--f', (x - lo) / (hi - lo || 1)); valEl.textContent = fmt(x); };
       paint(v);
       let last = v;
       input.__set = (x) => { if (o.snap) x = o.snap(x, last); x = Math.min(hi, Math.max(lo, x)); input.value = x; last = Number(input.value); paint(last); fire(); };
@@ -167,7 +167,10 @@
     const sc = el.querySelector('.scroll'); if (sc && keepFocus) sc.scrollTop = oldScroll;
     if (view === stack[stack.length - 1] && !modal) {
       const again = key ? el.querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
+      // A slider that was selected stays selected when the screen redraws (its value settling can redraw it).
+      const keepAdjust = adjusting && again && again.type === 'range' && adjusting.dataset.k === key ? adjustFrom : null;
       setFocus(again && visible(again) ? again : firstNav(el, true));
+      if (keepAdjust != null && focused === again) { adjusting = again; adjustFrom = keepAdjust; again.classList.add('adjust'); adjustHints(true); }
     }
   }
   function refresh() { const v = stack[stack.length - 1]; if (v) render(v, true); }
@@ -182,7 +185,7 @@
     if (top.focusKey) { const el = top.el.querySelector(`[data-k="${CSS.escape(top.focusKey)}"]`); if (el) setFocus(el); }
     return true;
   }
-  function clearViews() { stack.forEach(v => { if (v.el) v.el.remove(); if (v.onClose) try { v.onClose(); } catch (e) { /* none */ } }); stack = []; closeModal(); }
+  function clearViews() { stopAdjust(); stack.forEach(v => { if (v.el) v.el.remove(); if (v.onClose) try { v.onClose(); } catch (e) { /* none */ } }); stack = []; closeModal(); }
 
   // Confirm dialog: resolves true / false.
   function confirmBox(message, okText, cancelText) {
@@ -226,7 +229,18 @@
     const items = navItems(root);
     return (skipBack ? items.find(e => e.dataset.k !== 'back') : null) || items[0] || null;
   }
+  // A slider moves only while selected: A selects it (square frame on the handle), then left/right adjust it.
+  // A or up/down keep the value; B puts back the value from before A. The hints at the bottom say so meanwhile.
+  let adjusting = null, adjustFrom = null;
+  function adjustHints(on) {
+    panel.querySelectorAll('.foot').forEach((f) => {
+      if (on) { if (!f.__orig) f.__orig = Array.from(f.childNodes); f.replaceChildren(...[['◀▶', 'Adjust'], ['A', 'Done'], ['B', 'Cancel']].map(([g, t]) => h('span', null, h('span', { class: 'bg' + (g.length > 1 ? ' wide' : '') }, g), t))); }
+      else if (f.__orig) { f.replaceChildren(...f.__orig); f.__orig = null; }
+    });
+  }
+  function stopAdjust() { if (adjusting) adjusting.classList.remove('adjust'); adjusting = null; adjustFrom = null; adjustHints(false); }
   function setFocus(el) {
+    if (adjusting && el !== adjusting) stopAdjust();
     if (focused) focused.classList.remove('focus');
     focused = el || null;
     if (focused) { focused.classList.add('focus'); focused.scrollIntoView({ block: 'nearest' }); }
@@ -253,8 +267,10 @@
   }
   function direction(dir) {
     if (focused && focused.type === 'range' && (dir === 'left' || dir === 'right')) {
+      if (adjusting !== focused) return;
       focused.__set(Number(focused.value) + (dir === 'right' ? focused.__step : -focused.__step)); return;
     }
+    if (adjusting) stopAdjust();
     move(dir);
   }
   let holdTimer = null;
@@ -277,10 +293,19 @@
     if (DIR_RELEASE.has(t)) return stopHold();
     if (t === EV.A) {
       if (!focused) return;
-      if (focused.type === 'range') return;
+      if (focused.type === 'range') {
+        if (focused.disabled) return;
+        stopHold(); play('confirm');
+        if (adjusting === focused) stopAdjust(); else { adjusting = focused; adjustFrom = Number(focused.value); focused.classList.add('adjust'); adjustHints(true); }
+        return;
+      }
       play('confirm'); focused.click(); return;
     }
-    if (t === EV.B) { stopHold(); return back(); }
+    if (t === EV.B) {
+      stopHold();
+      if (adjusting) { const el = adjusting, v = adjustFrom; stopAdjust(); play('cancel'); if (v != null && v !== Number(el.value)) el.__set(v); return; }
+      return back();
+    }
     if ((t === EV.LB || t === EV.RB) && !modal) {
       const v = stack[stack.length - 1]; if (v && v.onTab) { play('move'); v.onTab(t === EV.RB ? 1 : -1); }
     }
@@ -311,7 +336,7 @@
 
   if (ipc) {
     ipc.on('show', (e, dur, payload) => show(payload));
-    ipc.on('hide', () => { active = false; stopHold(); document.body.classList.add('out'); setTimeout(() => { if (!active) clearViews(); }, 320); });
+    ipc.on('hide', () => { active = false; stopHold(); stopAdjust(); document.body.classList.add('out'); setTimeout(() => { if (!active) clearViews(); }, 320); });
     ipc.on('HANDLED', (e, ev) => onHandled(ev));
     ipc.on('globalOperateMute', (e, m) => { muted = !!m; });
     // Pushes for individual screens are registered by the screens (see sub-screens.js) through window.__gxSub.on.

@@ -51,7 +51,7 @@
 
   // ---------- rendering ----------
   const pct = (v, lo, hi) => (hi > lo ? ((v - lo) / (hi - lo) * 100) : 0) + '%';
-  function setSlider(el, v) { el.value = v; el.style.setProperty('--p', pct(Number(el.value), Number(el.min), Number(el.max))); }
+  function setSlider(el, v) { el.value = v; el.style.setProperty('--p', pct(Number(el.value), Number(el.min), Number(el.max))); el.style.setProperty('--f', (Number(el.value) - Number(el.min)) / ((Number(el.max) - Number(el.min)) || 1)); }
   const VIB = ['Off', 'Light', 'Level 2', 'Level 3', 'Level 4', 'Strong'];
 
   function render() {
@@ -184,7 +184,13 @@
   // ---------- controller navigation ----------
   let focused = null, active = false;
   const visibleNav = () => Array.from(document.querySelectorAll('.nav')).filter(el => el.offsetParent !== null);
+  // A slider moves only while selected: A selects it (square frame on the handle), then left/right adjust it.
+  // A or up/down keep the value; B puts back the value from before A.
+  let adjusting = null, adjustFrom = null;
+  function stopAdjust() { if (adjusting) adjusting.classList.remove('adjust'); adjusting = null; adjustFrom = null; }
+  function sliderValue(el) { return el.id === 'tdp' ? (S.intelPnPPowerMode ? S.intelPnPPowerOEMVar : S.tdp) : Number(S[el.id]); }
   function setFocus(el) {
+    if (adjusting && el !== adjusting) stopAdjust();
     if (focused) focused.classList.remove('focus');
     focused = el || null;
     if (focused) focused.classList.add('focus');
@@ -214,10 +220,12 @@
   }
   function direction(dir) {
     if (focused && focused.type === 'range' && (dir === 'left' || dir === 'right')) {
+      if (adjusting !== focused) return;
       const id = focused.id, cur = Number(focused.value), step = STEP[id] || 1;
       changeValue(id, cur + (dir === 'right' ? step : -step), true);
       return;
     }
+    if (adjusting) stopAdjust();
     move(dir);
   }
   // Holding a direction repeats it.
@@ -230,8 +238,18 @@
     const t = ev.type;
     if (DIR_PRESS[t]) return startHold(DIR_PRESS[t]);
     if (DIR_RELEASE.has(t)) return stopHold();
-    if (t === EV.A) { if (focused && focused.type !== 'range') { play('confirm'); focused.click(); } return; }
-    if (t === EV.B) { stopHold(); return send('quickSettingHide'); }
+    if (t === EV.A) {
+      if (!focused) return;
+      if (focused.type !== 'range') { play('confirm'); focused.click(); return; }
+      stopHold(); play('confirm');
+      if (adjusting === focused) stopAdjust(); else { adjusting = focused; adjustFrom = sliderValue(focused); focused.classList.add('adjust'); }
+      return;
+    }
+    if (t === EV.B) {
+      stopHold();
+      if (adjusting) { const el = adjusting, v = adjustFrom; stopAdjust(); play('cancel'); if (v != null && v !== sliderValue(el)) changeValue(el.id, v, true); return; }
+      return send('quickSettingHide');
+    }
     if (t === EV.Y) return yAction(focused);
     if (t === EV.LB || t === EV.RB) { // bumpers change the power limit from anywhere
       const step = t === EV.RB ? 1 : -1;
@@ -254,7 +272,7 @@
       if (!focused || focused.offsetParent === null) setFocus(visibleNav()[0]);
       render();
     });
-    ipc.on('hide', (e, t, opt) => { active = false; stopHold(); document.body.classList.add('hiding'); if (!(opt && opt.quiet)) play('cancel'); });
+    ipc.on('hide', (e, t, opt) => { active = false; stopHold(); stopAdjust(); document.body.classList.add('hiding'); if (!(opt && opt.quiet)) play('cancel'); });
     ipc.on('areaResume', () => { active = true; });
     ipc.on('PLAY_MUSIC', (e, m) => m && play(m.type, true));
     ipc.on('globalOperateMute', (e, m) => { S.muted = !!m; });
