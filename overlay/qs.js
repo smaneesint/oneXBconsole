@@ -219,8 +219,8 @@
     if (best) { setFocus(best); play('move'); } else play('hitwall');
   }
   function direction(dir) {
-    if (focused && focused.type === 'range' && (dir === 'left' || dir === 'right')) {
-      if (adjusting !== focused) return;
+    // Left/right change a slider only while it is selected (A); otherwise they move the focus, e.g. to the > beside volume.
+    if (focused && focused.type === 'range' && adjusting === focused && (dir === 'left' || dir === 'right')) {
       const id = focused.id, cur = Number(focused.value), step = STEP[id] || 1;
       changeValue(id, cur + (dir === 'right' ? step : -step), true);
       return;

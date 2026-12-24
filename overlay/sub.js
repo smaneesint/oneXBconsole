@@ -266,8 +266,8 @@
     if (best) { setFocus(best); play('move'); } else play('hitwall');
   }
   function direction(dir) {
-    if (focused && focused.type === 'range' && (dir === 'left' || dir === 'right')) {
-      if (adjusting !== focused) return;
+    // Left/right change a slider only while it is selected (A); otherwise they move the focus, e.g. to the > beside volume.
+    if (focused && focused.type === 'range' && adjusting === focused && (dir === 'left' || dir === 'right')) {
       focused.__set(Number(focused.value) + (dir === 'right' ? focused.__step : -focused.__step)); return;
     }
     if (adjusting) stopAdjust();
