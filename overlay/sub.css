@@ -23,7 +23,7 @@ body.out #panel { transform: translateX(40px); opacity: 0; }
 body.dialog #panel { border-radius: 16px; }
 
 .view { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 28px 28px 18px; gap: 16px; background: inherit; }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 18px; padding: 4px 4px 12px; margin: -4px -4px 0; scrollbar-width: none; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 18px; padding: 4px 18px 12px; margin: -4px -18px 0; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
 
 .head { display: flex; align-items: center; gap: 14px; flex: none; }
@@ -64,8 +64,12 @@ body.dialog #panel { border-radius: 16px; }
 .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
 .switch[aria-checked="true"]::after { left: 23px; background: #fff; }
 
-.xr { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: transparent; cursor: pointer; border-radius: 6px; }
-.xr::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(#fff, #fff) 0 0 / calc(20px + (100% - 40px) * var(--f, 0)) 100% no-repeat, #4f5258; }
+.xr { -webkit-appearance: none; appearance: none; width: calc(100% + 28px); height: 40px; margin: 0 -14px; background: transparent; cursor: pointer; border-radius: 6px; }
+/* The handle's 40 px box keeps the pill 14 px in from each end of the input, so the input reaches 14 px past its column
+   on both sides and the rail is drawn 14 px in: at 0 and at the top value the pill sits flush with the rail's ends. */
+.xr::-webkit-slider-runnable-track { height: 6px; background:
+  linear-gradient(#fff, #fff) 14px 0 / calc(6px + (100% - 40px) * var(--f, 0)) 100% no-repeat,
+  linear-gradient(#4f5258, #4f5258) 14px 0 / calc(100% - 28px) 100% no-repeat; }
 /* The handle sits in a 40 x 40 box: a white pill, plus a sharp square frame while it is selected (A) for adjusting, as in Xbox. */
 .xr::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 40px; height: 40px; margin-top: -17px; border-radius: 0; border: 2px solid transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='28'%3E%3Crect width='12' height='28' rx='6' fill='%23fff'/%3E%3C/svg%3E") center / 12px 28px no-repeat; }
 .xr.adjust::-webkit-slider-thumb { border-color: #fff; }
@@ -107,6 +111,6 @@ body.dialog #panel { border-radius: 16px; }
 
 /* Controller focus ring, as in the main panel */
 .focus { outline: 2px solid #fff !important; outline-offset: 3px; }
-.xr.focus { outline-offset: 4px; }
+.xr.focus { outline-offset: -3px; }
 .xr.adjust { outline: none !important; }
 .toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: #3b3e44; border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; font-size: 13px; z-index: 9; max-width: 80%; }

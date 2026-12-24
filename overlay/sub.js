@@ -274,7 +274,23 @@
     move(dir);
   }
   let holdTimer = null;
-  function startHold(dir) { stopHold(); direction(dir); holdTimer = setTimeout(function rep() { direction(dir); holdTimer = setTimeout(rep, 110); }, 380); }
+  // After waking, the helper can send a press, release and press again within a few ms, and then no release
+  // (seen in gx-debug: 2401, 2405, 2401 within 3 ms). So: a press that comes right after a release, or again
+  // while the same direction is held, is a duplicate and is dropped; and holding repeats for a few seconds at
+  // most without a release, so a lost release can't keep the focus or a slider moving.
+  let held = null, heldAt = 0, lastRelAt = -1e9, lastRelDir = null;
+  function pressDir(dir) {
+    const now = performance.now();
+    if (dir === lastRelDir && now - lastRelAt < 40) return;
+    if (dir === held && now - heldAt < 80) return;
+    held = dir; heldAt = now; startHold(dir);
+  }
+  function releaseDir() { lastRelDir = held; lastRelAt = performance.now(); held = null; stopHold(); }
+  function startHold(dir) {
+    stopHold(); direction(dir);
+    const t0 = performance.now(), limit = adjusting ? 4000 : 2500;
+    holdTimer = setTimeout(function rep() { if (performance.now() - t0 > limit) { held = null; return stopHold(); } direction(dir); holdTimer = setTimeout(rep, 110); }, 380);
+  }
   function stopHold() { clearTimeout(holdTimer); holdTimer = null; }
   function back() {
     play('cancel');
@@ -289,8 +305,8 @@
   function onHandled(ev) {
     if (!ev || !active) return;
     const t = ev.type;
-    if (DIR_PRESS[t]) return startHold(DIR_PRESS[t]);
-    if (DIR_RELEASE.has(t)) return stopHold();
+    if (DIR_PRESS[t]) return pressDir(DIR_PRESS[t]);
+    if (DIR_RELEASE.has(t)) return releaseDir();
     if (t === EV.A) {
       if (!focused) return;
       if (focused.type === 'range') {
